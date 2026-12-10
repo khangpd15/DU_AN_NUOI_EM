@@ -1,0 +1,507 @@
+@import "tailwindcss";
+
+:root {
+  --font-body: "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-hand: "Dancing Script", cursive;
+
+  --color-pastel-pink: #fbe4ea;
+  --color-cream: #fffaf5;
+  --color-ivory: #fffdf9;
+  --color-mint: #e3f5ea;
+  --color-lavender: #ede4f7;
+  --color-rose-accent: #ec5b86;
+  --color-night: #0b1026;
+}
+
+html {
+  font-family: var(--font-body);
+  background-color: var(--color-ivory);
+  color: #4a1c2d;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-hand {
+  font-family: var(--font-hand);
+}
+
+/* Ẩn thanh cuộn ngang của dải video mobile nhưng vẫn vuốt mượt */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ============================================================================
+   CHUYỂN ĐỘNG GPU-ONLY (CHỈ TRANSFORM & OPACITY - MƯỢT 60FPS TRÊN IPHONE SAFARI)
+   ============================================================================ */
+
+/* Nền Aurora trôi chậm */
+@keyframes auroraDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(5%, 4%, 0) scale(1.07);
+  }
+}
+
+@keyframes auroraDriftReverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1.03);
+  }
+  50% {
+    transform: translate3d(-6%, 3%, 0) scale(0.96);
+  }
+}
+
+.aurora-drift {
+  animation: auroraDrift 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.aurora-drift-reverse {
+  animation: auroraDriftReverse 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+.aurora-drift-slow {
+  animation: auroraDrift 26s ease-in-out infinite reverse;
+  will-change: transform;
+}
+
+/* Vòng sáng quanh trái tim màn hình Intro */
+@keyframes introAura {
+  0%, 100% {
+    transform: scale(0.94);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.16;
+  }
+}
+
+.intro-aura {
+  animation: introAura 2.4s ease-in-out infinite;
+}
+
+.intro-aura-delayed {
+  animation: introAura 2.4s ease-in-out 0.9s infinite;
+}
+
+/* Nét chữ viết tay SVG "Khang ♥ My" tự vẽ viền rồi tô màu đầy */
+@keyframes signatureDraw {
+  0% {
+    stroke-dashoffset: 760;
+    fill-opacity: 0;
+  }
+  68% {
+    stroke-dashoffset: 0;
+    fill-opacity: 0.08;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+  }
+}
+
+.signature-svg-draw {
+  stroke-dasharray: 760;
+  stroke-dashoffset: 760;
+  fill-opacity: 0;
+  animation: signatureDraw 2.1s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
+}
+
+/* Hoa SVG đung đưa nhẹ theo gió */
+@keyframes flowerSway {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+.flower-sway {
+  animation: flowerSway 5.2s ease-in-out infinite;
+  transform-origin: center;
+}
+
+/* Equalizer nút nhạc bằng scaleY */
+@keyframes eqBounce {
+  0%, 100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.eq-bar-1 {
+  animation: eqBounce 0.75s ease-in-out infinite;
+}
+.eq-bar-2 {
+  animation: eqBounce 0.55s ease-in-out 0.15s infinite;
+}
+.eq-bar-3 {
+  animation: eqBounce 0.85s ease-in-out 0.3s infinite;
+}
+.eq-bar-4 {
+  animation: eqBounce 0.65s ease-in-out 0.1s infinite;
+}
+
+/* Đường điện tâm đồ ECG chạy đồng bộ giây */
+@keyframes ecgSweep {
+  0% {
+    stroke-dashoffset: 380;
+    opacity: 0.35;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.85;
+  }
+}
+
+.ecg-pulse-normal {
+  stroke-dasharray: 380;
+  animation: ecgSweep 0.92s ease-out forwards;
+}
+
+.ecg-pulse-fast {
+  stroke-dasharray: 380;
+  animation: ecgSweep 0.38s linear infinite;
+}
+
+/* Viền conic-gradient xoay quanh thẻ video đang phát */
+@keyframes conicSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.conic-ring-spin {
+  animation: conicSpin 5.5s linear infinite;
+  will-change: transform;
+}
+
+/* Hiệu ứng Ken Burns siêu nhẹ cho ảnh trong MediaLightbox */
+@keyframes kenBurnsGentle {
+  from {
+    transform: scale3d(1, 1, 1);
+  }
+  to {
+    transform: scale3d(1.045, 1.045, 1);
+  }
+}
+
+.lightbox-ken-burns {
+  animation: kenBurnsGentle 9s ease-out forwards;
+  will-change: transform;
+}
+
+/* Nhịp đập nhẹ của HeartMosaic sau khi ghép xong */
+@keyframes mosaicBeat {
+  0%, 100% {
+    transform: scale3d(1, 1, 1);
+  }
+  50% {
+    transform: scale3d(1.018, 1.018, 1);
+  }
+}
+
+.heart-mosaic-beat {
+  animation: mosaicBeat 2.8s ease-in-out infinite;
+}
+
+/* Ngọn lửa nến bánh sinh nhật */
+@keyframes candleFlicker {
+  0%, 100% {
+    transform: scaleY(1) rotate(-2deg);
+    opacity: 0.95;
+  }
+  50% {
+    transform: scaleY(1.12) rotate(2deg);
+    opacity: 1;
+  }
+}
+
+.candle-flame {
+  transform-origin: 24px 14px;
+  animation: candleFlicker 0.9s ease-in-out infinite;
+}
+
+/* Sao nhấp nháy & Sao băng bầu trời đêm */
+@keyframes starTwinkle {
+  0%, 100% {
+    opacity: 0.22;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.15);
+  }
+}
+
+.star-twinkle {
+  animation: starTwinkle 3.4s ease-in-out infinite;
+}
+
+@keyframes shootingStar {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(28deg) scaleX(0.3);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.95;
+  }
+  24% {
+    transform: translate3d(220px, 115px, 0) rotate(28deg) scaleX(1);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(220px, 115px, 0) rotate(28deg) scaleX(1);
+    opacity: 0;
+  }
+}
+
+.shooting-star {
+  position: absolute;
+  width: 78px;
+  height: 1.5px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff1f2);
+  border-radius: 999px;
+  opacity: 0;
+  animation: shootingStar 9.5s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Đường nối chòm sao trái tim tự vẽ */
+@keyframes constellationDraw {
+  from {
+    stroke-dashoffset: 620;
+    opacity: 0.2;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 0.92;
+  }
+}
+
+.constellation-draw {
+  stroke-dasharray: 620;
+  stroke-dashoffset: 620;
+  animation: constellationDraw 2.6s ease-out 0.25s forwards;
+}
+
+/* Nút Gửi một cái ôm nhịp thở nhẹ */
+@keyframes hugBreathe {
+  0%, 100% {
+    transform: scale3d(1, 1, 1);
+  }
+  50% {
+    transform: scale3d(1.035, 1.035, 1);
+  }
+}
+
+.hug-btn-breathe {
+  animation: hugBreathe 2.6s ease-in-out infinite;
+}
+
+/* Vòng sóng chạm nở hoa TapBurst */
+@keyframes tapRipple {
+  0% {
+    transform: translate(-50%, -50%) scale(0.25);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.65);
+    opacity: 0;
+  }
+}
+
+.tap-ripple {
+  animation: tapRipple 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ============================================================================
+   PHỤ LỤC A: ANIMATION "VƯỜN HOA" (100% TRANSFORM & OPACITY)
+   ============================================================================ */
+
+/* Vòng hoa FlowerWreath & Mandala SVG xoay chậm */
+@keyframes wreathSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.wreath-spin {
+  animation: wreathSpin 38s linear infinite;
+}
+
+.wreath-spin-reverse {
+  animation: wreathSpin 38s linear infinite reverse;
+}
+
+/* Đôi cánh bướm vỗ nhẹ (ButterflyLayer) */
+@keyframes butterflyFlap {
+  0%, 100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(0.32);
+  }
+}
+
+.butterfly-wings {
+  transform-origin: center;
+  animation: butterflyFlap 0.24s ease-in-out infinite;
+}
+
+.butterfly-wings-slow {
+  animation-duration: 1.35s !important;
+}
+
+/* Cánh ong vỗ nhanh nhẹ (MonthlyGarden) */
+@keyframes beeFlap {
+  0%, 100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.45);
+  }
+}
+
+.bee-wing {
+  transform-origin: 11px 11px;
+  animation: beeFlap 0.12s linear infinite;
+}
+
+/* Mây trôi chậm trên bầu trời Vườn hoa 12 tháng */
+@keyframes cloudDrift {
+  0%, 100% {
+    transform: translate3d(8px, 0, 0);
+  }
+  50% {
+    transform: translate3d(56px, -3px, 0);
+  }
+}
+
+.garden-cloud-slow {
+  animation: cloudDrift 18s ease-in-out infinite;
+}
+
+.garden-cloud-reverse {
+  animation: cloudDrift 22s ease-in-out infinite reverse;
+}
+
+/* Ngọn cỏ đung đưa lệch pha */
+@keyframes grassSway {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+.grass-blade-sway {
+  transform-origin: bottom center;
+  animation: grassSway 3.4s ease-in-out infinite;
+}
+
+/* Phấn hoa vàng bay lơ lửng */
+@keyframes pollenFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.9);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(8px, -14px, 0) scale(1.15);
+    opacity: 0.9;
+  }
+}
+
+.pollen-float {
+  animation: pollenFloat 4.6s ease-in-out infinite;
+}
+
+/* Các bông hoa T1..T11 rung nhẹ hoan hô khi bông T12 nở tròn 1 năm */
+@keyframes cheerWiggle {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+  75% {
+    transform: rotate(-4deg);
+  }
+}
+
+.flower-cheer-wiggle {
+  animation: cheerWiggle 0.65s ease-in-out 3;
+}
+
+/* Tôn trọng tuyệt đối prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .aurora-drift,
+  .aurora-drift-reverse,
+  .aurora-drift-slow,
+  .intro-aura,
+  .intro-aura-delayed,
+  .flower-sway,
+  .conic-ring-spin,
+  .lightbox-ken-burns,
+  .heart-mosaic-beat,
+  .star-twinkle,
+  .shooting-star,
+  .hug-btn-breathe,
+  .wreath-spin,
+  .wreath-spin-reverse,
+  .butterfly-wings,
+  .bee-wing,
+  .garden-cloud-slow,
+  .garden-cloud-reverse,
+  .grass-blade-sway,
+  .pollen-float,
+  .flower-cheer-wiggle {
+    animation: none !important;
+  }
+
+  .signature-svg-draw,
+  .constellation-draw {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    fill-opacity: 1 !important;
+    opacity: 1 !important;
+  }
+}
