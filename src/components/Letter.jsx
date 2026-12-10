@@ -67,10 +67,15 @@ export default function Letter({
     offset: ['start 65%', 'end 72%'],
   });
 
+  const lastWordRef = useRef(reducedMotion ? 9999 : 0);
+
   useMotionValueEvent(scrollYProgress, 'change', (latest) => {
     if (reducedMotion) return;
     const count = Math.round(latest * (totalWords + 6));
-    setActiveWordIndex(count);
+    if (count !== lastWordRef.current) {
+      lastWordRef.current = count;
+      setActiveWordIndex(count);
+    }
   });
 
   return (

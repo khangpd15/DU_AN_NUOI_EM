@@ -16,6 +16,7 @@ export default function VideoCard({
   onVisibilityRatio,
   onOpen,
   quality = 'high',
+  isTouch = false,
   reducedMotion = false,
 }) {
   const cardRef = useRef(null);
@@ -89,7 +90,7 @@ export default function VideoCard({
     };
   }, []);
 
-  const enable3D = quality !== 'low' && !reducedMotion;
+  const enable3D = !isTouch && quality !== 'low' && !reducedMotion;
 
   const handlePointerMove = (e) => {
     if (!enable3D || !tiltRef.current) return;
@@ -160,8 +161,7 @@ export default function VideoCard({
           </div>
 
           {/* Khung kiểu điện thoại tỷ lệ 9:16 cố định để không nhảy layout */}
-          <motion.div
-            layoutId={quality === 'low' ? undefined : `media-${video.id}`}
+          <div
             className="relative aspect-[9/16] w-full overflow-hidden rounded-[31px] border-[4px] border-white bg-gradient-to-br from-rose-200 via-pink-100 to-purple-100 shadow-md"
           >
             {/* Rãnh loa nhỏ kiểu điện thoại ở cạnh trên */}
@@ -232,7 +232,7 @@ export default function VideoCard({
                 />
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </button>
     </div>

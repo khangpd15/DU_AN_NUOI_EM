@@ -20,6 +20,7 @@ import SignatureText from './SignatureText';
 export default function Hero({
   started = false,
   quality = 'high',
+  isTouch = false,
   reducedMotion = false,
   lightboxOpen = false,
   inViewRef,
@@ -115,7 +116,7 @@ export default function Hero({
             />
           )}
 
-          {quality === 'high' && heroPhoto && !imgError && !reducedMotion && (
+          {!isTouch && quality === 'high' && heroPhoto && !imgError && !reducedMotion && (
             <HeroWaterShader src={heroPhoto} active={isActive && started} />
           )}
         </div>
@@ -177,9 +178,9 @@ export default function Hero({
 
       {/* Nội dung trung tâm */}
       <div className="relative z-20 mx-auto flex max-w-2xl flex-col items-center text-center">
-        {/* Mandala góc vàng 137.5° xoay chậm phía sau chữ "Khang ♥ My" (Phụ lục A4) */}
+        {/* Mandala góc vàng 137.5° xoay chậm phía sau chữ "Khang ♥ My" (trên điện thoại dùng bản SVG siêu nhẹ để lột tả trọn vẹn mà không tốn GPU) */}
         <Mandala
-          quality={quality}
+          quality={isTouch && quality === 'high' ? 'medium' : quality}
           active={isActive && started && !lightboxOpen}
           reducedMotion={reducedMotion}
         />

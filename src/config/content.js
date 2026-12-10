@@ -137,9 +137,10 @@ export const CONTENT = {
   },
 
   heartMosaic: {
-    eyebrow: 'Ghép từ ký ức',
-    title: 'Trái tim mang hình bóng mình',
-    subtitle: 'Chạm vào một mảnh ghép nhỏ để xem lại tấm ảnh ấy',
+    eyebrow: 'Trái tim kỷ niệm',
+    title: 'Trái tim ghép từ những bức ảnh',
+    subtitle: '46 mảnh ghép yêu thương xếp thành nhịp tim mình · chạm mảnh bất kỳ để xem ảnh lớn',
+    replayButton: 'Ghép lại nhịp tim 💗',
   },
 
   // PHỤ LỤC A3: MonthlyGarden (12 bông hoa = 12 lần tròn tháng ngày 11/MM/2026, mỗi câu <= 10 từ)

@@ -14,6 +14,7 @@ import VideoCard from './VideoCard';
 export default function VideoMoments({
   onSelectVideo,
   quality = 'high',
+  isTouch = false,
   saveData = false,
   reducedMotion = false,
   lightboxOpen = false,
@@ -74,6 +75,7 @@ export default function VideoMoments({
             onVisibilityRatio={handleVisibilityRatio}
             onOpen={onSelectVideo}
             quality={quality}
+            isTouch={isTouch}
             reducedMotion={reducedMotion}
           />
         ))}

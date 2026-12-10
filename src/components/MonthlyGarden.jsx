@@ -10,7 +10,11 @@ import { fireWishConfetti } from '../effects/confettiHelper';
 import { emitPetalBurst } from '../effects/EffectsEngine';
 import { playChime } from '../effects/sfx';
 import { useInView } from '../hooks/useInView';
-import { getMonthlyMilestoneMs, useLoveTimer } from '../hooks/useLoveTimer';
+import {
+  getMonthlyMilestoneMs,
+  useAnniversaryReached,
+  useLoveTimer,
+} from '../hooks/useLoveTimer';
 import { useWind } from '../hooks/useWind';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -151,8 +155,22 @@ function GlowingClosedBud() {
  *   trước 11/12/2026 00:00 là nụ hoa khép phát sáng "Sắp nở rồi...", đúng mốc thì nở bung to nhất vườn!
  * - Có 3–4 bướm Bezier đậu lên hoa, 2 chú ong bay hình số 8 (tầng high) và phấn hoa vàng lơ lửng.
  */
+// Nhãn đếm ngược nhỏ gọn chỉ mount khi người dùng mở thẻ của nụ hoa T12 (tránh re-render cả khu vườn mỗi giây)
+function BudCountdownBadge() {
+  const timer = useLoveTimer();
+  return (
+    <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3.5 py-1 text-xs font-medium text-rose-600">
+      <Sparkles className="h-3.5 w-3.5" />
+      <span>
+        Còn {timer.remaining.totalHours} giờ {timer.remaining.minutes} phút nữa nụ hoa sẽ nở bung
+      </span>
+    </p>
+  );
+}
+
 export default function MonthlyGarden({
   quality = 'high',
+  isTouch = false,
   isEvening = false,
   reducedMotion = false,
   lightboxOpen = false,
@@ -162,8 +180,9 @@ export default function MonthlyGarden({
   const sectionRef = useRef(null);
   const gardenStageRef = useRef(null);
   const [viewRef, isInView] = useInView({ threshold: 0.12, once: false });
+  const [hasGrown, setHasGrown] = useState(false);
 
-  const timer = useLoveTimer();
+  const isReachedOneYear = useAnniversaryReached();
   const [selectedMonth, setSelectedMonth] = useState(null);
   const [celebrateCheer, setCelebrateCheer] = useState(false);
 
@@ -178,8 +197,14 @@ export default function MonthlyGarden({
     { x: 0, y: 0 },
   ]);
 
-  const prevReachedRef = useRef(timer.isReachedOneYear);
+  const prevReachedRef = useRef(isReachedOneYear);
   const initialBurstDoneRef = useRef(false);
+
+  useEffect(() => {
+    if (isInView && !hasGrown) {
+      setHasGrown(true);
+    }
+  }, [isInView, hasGrown]);
 
   // Ghép 12 tháng với 12 ảnh đầu tiên (lặp lại mượt nếu dưới 12 ảnh)
   const flowers = useMemo(() => {
@@ -202,11 +227,11 @@ export default function MonthlyGarden({
 
   // Khi đồng hồ chạm đúng mốc 11/12/2026 00:00 (hoặc mở trang sau mốc & cuộn tới vườn)
   useEffect(() => {
-    const justCrossedLive = !prevReachedRef.current && timer.isReachedOneYear;
-    prevReachedRef.current = timer.isReachedOneYear;
+    const justCrossedLive = !prevReachedRef.current && isReachedOneYear;
+    prevReachedRef.current = isReachedOneYear;
 
     if (
-      timer.isReachedOneYear &&
+      isReachedOneYear &&
       isInView &&
       (justCrossedLive || !initialBurstDoneRef.current)
     ) {
@@ -218,7 +243,7 @@ export default function MonthlyGarden({
       }
       setTimeout(() => setCelebrateCheer(false), 2200);
     }
-  }, [timer.isReachedOneYear, isInView, reducedMotion]);
+  }, [isReachedOneYear, isInView, reducedMotion]);
 
   // Tính tọa độ đầu bông hoa để đàn bướm thỉnh thoảng bay tới đậu lên
   const updatePerchCoordinates = useCallback(() => {
@@ -244,9 +269,9 @@ export default function MonthlyGarden({
     return () => window.removeEventListener('resize', updatePerchCoordinates);
   }, [isInView, updatePerchCoordinates]);
 
-  // GSAP ScrollTrigger scrub: thân mọc từ dưới lên bằng scaleY (không animate height) & hoa nở
+  // Trên Desktop: GSAP scrub mượt; trên Mobile cảm ứng: nở mượt bằng CSS GPU transition khi vào khung hình để không khựng cuộn
   useEffect(() => {
-    if (reducedMotion || !gardenStageRef.current) return;
+    if (reducedMotion || isTouch || !gardenStageRef.current) return;
 
     const ctx = gsap.context(() => {
       const stems = stemGrowRefs.current.filter(Boolean);
@@ -422,7 +447,7 @@ export default function MonthlyGarden({
 
   const activeFlower = selectedMonth;
   const isActiveTwelfthBud =
-    activeFlower?.month === 12 && !timer.isReachedOneYear;
+    activeFlower?.month === 12 && !isReachedOneYear;
 
   return (
     <section
@@ -591,8 +616,22 @@ export default function MonthlyGarden({
         <div className="relative z-10 mx-auto grid max-w-3xl grid-cols-3 gap-x-2 gap-y-8 px-3 sm:px-8 md:grid-cols-4 md:gap-x-6 md:gap-y-10">
           {flowers.map((flower, i) => {
             const isTwelfth = flower.month === 12;
-            const isPendingBud = isTwelfth && !timer.isReachedOneYear;
+            const isPendingBud = isTwelfth && !isReachedOneYear;
             const isSelected = selectedMonth?.month === flower.month;
+            const mobileBloomStyle = isTouch && !reducedMotion
+              ? {
+                  transform: hasGrown ? 'scale(1)' : 'scale(0.2)',
+                  opacity: hasGrown ? 1 : 0,
+                  transition: `transform 680ms cubic-bezier(0.22, 1, 0.36, 1) ${i * 38}ms, opacity 520ms ease ${i * 38}ms`,
+                }
+              : undefined;
+            const mobileStemStyle = isTouch && !reducedMotion
+              ? {
+                  height: `${flower.stemHeight * 0.68}px`,
+                  transform: hasGrown ? 'scaleY(1)' : 'scaleY(0.1)',
+                  transition: `transform 650ms cubic-bezier(0.22, 1, 0.36, 1) ${i * 32}ms`,
+                }
+              : { height: `${flower.stemHeight * 0.68}px` };
 
             return (
               <div
@@ -628,14 +667,15 @@ export default function MonthlyGarden({
                     className={`group relative z-10 -mb-2 flex cursor-pointer items-center justify-center rounded-full transition-transform duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 ${
                       isSelected
                         ? 'scale-115'
-                        : isTwelfth && timer.isReachedOneYear
+                        : isTwelfth && isReachedOneYear
                           ? 'scale-115 hover:scale-120'
                           : 'hover:scale-108'
                     }`}
                     style={{
-                      width: isTwelfth && timer.isReachedOneYear ? 92 : 80,
-                      height: isTwelfth && timer.isReachedOneYear ? 92 : 80,
+                      width: isTwelfth && isReachedOneYear ? 92 : 80,
+                      height: isTwelfth && isReachedOneYear ? 92 : 80,
                       WebkitTapHighlightColor: 'transparent',
+                      ...mobileBloomStyle,
                     }}
                   >
                     {isPendingBud ? (
@@ -675,7 +715,7 @@ export default function MonthlyGarden({
                     }}
                     aria-hidden="true"
                     className="relative w-1.5 origin-bottom rounded-full bg-gradient-to-t from-[#5da87b] to-[#82c99b]"
-                    style={{ height: `${flower.stemHeight * 0.68}px` }}
+                    style={mobileStemStyle}
                   >
                     {/* Hai chiếc lá non hai bên thân */}
                     <span className="absolute top-1/2 -left-3.5 h-2.5 w-4 -rotate-25 rounded-full bg-[#73bb8f]" />
@@ -754,12 +794,7 @@ export default function MonthlyGarden({
               </p>
 
               {isActiveTwelfthBud ? (
-                <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3.5 py-1 text-xs font-medium text-rose-600">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>
-                    Còn {timer.remaining.totalHours} giờ {timer.remaining.minutes} phút nữa nụ hoa sẽ nở bung
-                  </span>
-                </p>
+                <BudCountdownBadge />
               ) : (
                 activeFlower.photo && (
                   <button

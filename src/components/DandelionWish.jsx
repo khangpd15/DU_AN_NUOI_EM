@@ -84,9 +84,9 @@ export default function DandelionWish({
     return () => clearTimeout(regrowTimerRef.current);
   }, []);
 
-  // Vòng lặp Canvas 2D vẽ ~40 hạt bồ công anh bay theo đường cong gió
+  // Vòng lặp Canvas 2D vẽ các hạt bồ công anh bay theo đường cong gió
   useEffect(() => {
-    if (quality === 'low' || !isInView || lightboxOpen) return;
+    if (!isInView || lightboxOpen) return;
     const canvas = canvasRef.current;
     const stage = stageRef.current;
     if (!canvas || !stage) return;
@@ -176,7 +176,7 @@ export default function DandelionWish({
       const originY = h * 0.56;
       const sign = dirX >= 0 ? 1 : -1;
 
-      const seedCount = quality === 'medium' ? 28 : 40;
+      const seedCount = quality === 'low' ? 18 : quality === 'medium' ? 28 : 40;
       for (let i = 0; i < seedCount; i += 1) {
         const spreadAngle = (Math.random() - 0.5) * 1.4;
         const speed = 1.1 + Math.random() * 2.4;
@@ -223,8 +223,6 @@ export default function DandelionWish({
     },
     [headState, quality]
   );
-
-  if (quality === 'low') return null;
 
   return (
     <section

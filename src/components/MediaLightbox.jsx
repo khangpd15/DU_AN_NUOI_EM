@@ -286,14 +286,9 @@ export default function MediaLightbox({
                     {item.type === 'photo' ? (
                       <div className="flex h-full w-full items-center justify-center px-4 sm:px-14">
                         <motion.div
-                          layoutId={
-                            slideActive && idx === selectedIndex && quality !== 'low'
-                              ? `media-${item.id}`
-                              : undefined
-                          }
                           initial={{ opacity: 0.6, scale: 0.96 }}
                           animate={{ opacity: 1, scale: 1 }}
-                          transition={{ duration: 0.35 }}
+                          transition={{ duration: 0.3 }}
                           className="overflow-hidden rounded-2xl shadow-2xl"
                         >
                           <img

@@ -16,15 +16,17 @@ export default function PolaroidCard({
   featured = false,
   onOpen,
   quality = 'high',
+  isTouch = false,
   reducedMotion = false,
 }) {
-  const [cardRef, developed] = useInView({ threshold: 0.22, once: true });
+  const [cardRef, developed] = useInView({ threshold: 0.18, once: true });
   const innerRef = useRef(null);
   const glareRef = useRef(null);
   const [imgFailed, setImgFailed] = useState(false);
 
   const baseRotate = TILTS[photo.index % TILTS.length];
-  const enable3D = quality !== 'low' && !reducedMotion;
+  // Chỉ bật nghiêng 3D theo con trỏ trên Desktop để thao tác vuốt cuộn trên điện thoại mượt 100%
+  const enable3D = !isTouch && quality !== 'low' && !reducedMotion;
 
   const handlePointerMove = (e) => {
     if (!enable3D || !innerRef.current) return;
@@ -87,8 +89,7 @@ export default function PolaroidCard({
           }}
         >
           {/* Khung ảnh bên trong */}
-          <motion.div
-            layoutId={quality === 'low' ? undefined : `media-${photo.id}`}
+          <div
             className={`relative w-full overflow-hidden rounded-xl bg-gradient-to-br from-rose-100 via-pink-50 to-amber-50 sm:rounded-2xl ${
               featured ? 'aspect-[16/11] sm:aspect-[16/10]' : 'aspect-[4/5]'
             }`}
@@ -133,7 +134,7 @@ export default function PolaroidCard({
                 }}
               />
             )}
-          </motion.div>
+          </div>
 
           {/* Dòng chú thích chữ viết tay dưới chân Polaroid */}
           <p className="font-hand mt-3 px-1 text-center text-lg leading-snug text-rose-900/90 sm:text-xl">

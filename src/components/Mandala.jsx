@@ -18,9 +18,9 @@ export default function Mandala({
   const canvasRef = useRef(null);
   const uid = useId().replace(/:/g, '');
 
-  // Dữ liệu 30 cánh SVG cho tầng medium
+  // Dữ liệu 30 cánh SVG cho tầng medium & low
   const svgPetals = useMemo(() => {
-    if (quality !== 'medium') return { inner: [], outer: [] };
+    if (quality === 'high') return { inner: [], outer: [] };
     const inner = [];
     const outer = [];
     for (let i = 1; i <= 30; i += 1) {
@@ -156,14 +156,13 @@ export default function Mandala({
     };
   }, [quality, active, reducedMotion]);
 
-  if (quality === 'low') return null;
-
-  if (quality === 'medium') {
+  if (quality === 'low' || quality === 'medium') {
     const petalSym = `md-petal-${uid}`;
+    const spinActive = !reducedMotion && active && quality !== 'low';
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-1/2 -z-10 h-[310px] w-[310px] -translate-x-1/2 -translate-y-1/2 opacity-30 sm:h-[360px] sm:w-[360px]"
+        className="pointer-events-none absolute top-1/2 left-1/2 -z-10 h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 opacity-28 sm:h-[360px] sm:w-[360px]"
       >
         <svg viewBox="0 0 320 320" className="h-full w-full overflow-visible">
           <defs>
@@ -176,8 +175,8 @@ export default function Mandala({
           </defs>
 
           <g
-            className={!reducedMotion && active ? 'wreath-spin' : ''}
-            style={{ transformOrigin: '160px 160px', animationDuration: '52s' }}
+            className={spinActive ? 'wreath-spin' : ''}
+            style={{ transformOrigin: '160px 160px', animationDuration: '54s' }}
           >
             {svgPetals.inner.map((p) => (
               <use
@@ -196,8 +195,8 @@ export default function Mandala({
           </g>
 
           <g
-            className={!reducedMotion && active ? 'wreath-spin-reverse' : ''}
-            style={{ transformOrigin: '160px 160px', animationDuration: '68s' }}
+            className={spinActive ? 'wreath-spin-reverse' : ''}
+            style={{ transformOrigin: '160px 160px', animationDuration: '70s' }}
           >
             {svgPetals.outer.map((p) => (
               <use

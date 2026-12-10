@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { CONTENT } from './config/content';
 import { ALL_MEDIA } from './config/media';
 import AuroraBackground from './effects/AuroraBackground';
@@ -31,10 +31,6 @@ import { useLenis } from './hooks/useLenis';
 import { useMusic } from './hooks/useMusic';
 import { useQuality } from './hooks/useQuality';
 
-// Thứ tự section mới theo PHỤ LỤC A1:
-// 1 Intro -> 2 Hero -> 3 LoveCounter -> 4 OrbitGarden -> 5 Timeline -> 6 Marquee
-// -> 7 Gallery -> 8 HeartMosaic -> 9 MonthlyGarden -> 10 VideoMoments
-// -> 11 Birthdays -> 12 Letter -> 13 DandelionWish -> 14 Finale/StarrySky
 const SECTION_KEYS = [
   'hero',
   'counter',
@@ -67,20 +63,19 @@ export default function App() {
 
   const lightboxOpen = selectedMediaIndex !== null;
 
-  // Smooth scroll Lenis đồng bộ GSAP; tự khóa cuộn khi chưa mở Intro hoặc khi đang mở Lightbox
+  // Trên điện thoại cảm ứng (isTouch): tự động dùng cuộn phần cứng gốc 60/120Hz siêu mượt
   useLenis({
     enabled: quality !== 'low',
+    isTouch,
     locked: !introOpened || lightboxOpen,
     reducedMotion,
   });
 
-  // Nhận diện sau 19h tối để nền Aurora & bầu trời khu vườn chuyển sắc dịu ấm hơn
   const isEvening = useMemo(() => {
     const h = new Date().getHours();
     return h >= 19 || h < 5;
   }, []);
 
-  // Theo dõi section đang hiển thị chính trên màn hình để đổi sắc Aurora & mật độ hạt
   const sectionElsRef = useRef({});
   const registerSection = useCallback(
     (key) => (el) => {
@@ -111,10 +106,10 @@ export default function App() {
           }
         }
         if (topKey) {
-          setActiveSection(topKey);
+          setActiveSection((prev) => (prev === topKey ? prev : topKey));
         }
       },
-      { threshold: [0, 0.18, 0.4, 0.65] }
+      { threshold: [0, 0.2, 0.5] }
     );
 
     SECTION_KEYS.forEach((key) => {
@@ -128,11 +123,10 @@ export default function App() {
     return () => observer.disconnect();
   }, [quality]);
 
-  // Easter Egg lắc điện thoại -> bão cánh hoa bay tràn qua màn hình
   useEffect(() => {
     if (reducedMotion) return;
     return subscribeShake(() => {
-      emitPetalStorm(3000);
+      emitPetalStorm(2600);
       playSparkleSound();
       if (navigator.vibrate) {
         navigator.vibrate([25, 40, 25]);
@@ -142,7 +136,6 @@ export default function App() {
     });
   }, [reducedMotion]);
 
-  // Hiệu ứng clip-path hình tròn mở rộng từ đúng điểm chạm ở Intro
   const handleStartReveal = useCallback((originPct) => {
     setRevealState({
       active: true,
@@ -157,7 +150,6 @@ export default function App() {
     });
   }, []);
 
-  // Mở MediaLightbox đúng vị trí trong danh sách gộp ALL_MEDIA (ảnh trước, video sau)
   const openMediaItem = useCallback((item) => {
     const idx = ALL_MEDIA.findIndex((m) => m.id === item.id);
     if (idx !== -1) {
@@ -167,25 +159,27 @@ export default function App() {
 
   return (
     <div className="relative min-h-[100dvh] w-full selection:bg-rose-200 selection:text-rose-950">
-      {/* 1. Nền Aurora đổi sắc nhẹ theo section & giờ buổi tối */}
+      {/* 1. Nền Aurora (tối ưu 1 lớp tĩnh đa-gradient trên điện thoại) */}
       <AuroraBackground
         activeSection={activeSection}
         quality={quality}
+        isTouch={isTouch}
         isEvening={isEvening}
       />
 
-      {/* 2. Một Canvas 2D hạt dùng chung duy nhất (tạm dừng khi mở Lightbox) */}
+      {/* 2. Một Canvas 2D hạt dùng chung với sprite đom đóm nướng sẵn */}
       <EffectsEngine
         quality={quality}
+        isTouch={isTouch}
         activeSection={activeSection}
         paused={lightboxOpen}
         reducedMotion={reducedMotion}
       />
 
-      {/* 3. Lớp Grain phim siêu nhẹ (chỉ bật ở tầng high) */}
-      <GrainOverlay quality={quality} />
+      {/* 3. Lớp Grain PNG tĩnh (chỉ bật trên Desktop high) */}
+      <GrainOverlay quality={quality} isTouch={isTouch} />
 
-      {/* 4. Thanh tiến độ cuộn mảnh màu hồng có trái tim ở đầu thanh */}
+      {/* 4. Thanh tiến độ cuộn */}
       {introOpened && <ScrollProgressBar />}
 
       {/* 5. Con trỏ tùy biến trên Desktop */}
@@ -194,7 +188,7 @@ export default function App() {
       {/* 6. Chạm vùng trống nở hoa */}
       <TapBurst disabled={!introOpened || lightboxOpen} quality={quality} />
 
-      {/* 7. Nút bật/tắt nhạc kèm equalizer cố định ở góc phải trên */}
+      {/* 7. Nút bật/tắt nhạc kèm equalizer */}
       <MusicToggle
         isPlaying={music.isPlaying}
         isMuted={music.isMuted}
@@ -203,7 +197,6 @@ export default function App() {
         quality={quality}
       />
 
-      {/* Thông báo nhỏ dễ thương khi lắc điện thoại kích hoạt bão hoa */}
       <AnimatePresence>
         {shakeToast && (
           <motion.div
@@ -230,141 +223,143 @@ export default function App() {
         />
       )}
 
-      {/* Toàn bộ 13 section nội dung theo đúng thứ tự Phụ lục A1 */}
-      <LayoutGroup>
-        <main
-          className={`relative ${
-            revealState.active && !introOpened ? 'z-[75] bg-[#fff8f9]' : 'z-10'
-          }`}
-          style={
-            revealState.active && !introOpened && !reducedMotion
-              ? {
-                  clipPath: revealState.expanded
-                    ? `circle(150% at ${revealState.x}% ${revealState.y}%)`
-                    : `circle(0% at ${revealState.x}% ${revealState.y}%)`,
-                  WebkitClipPath: revealState.expanded
-                    ? `circle(150% at ${revealState.x}% ${revealState.y}%)`
-                    : `circle(0% at ${revealState.x}% ${revealState.y}%)`,
-                  transition:
-                    'clip-path 820ms cubic-bezier(0.22, 1, 0.36, 1), -webkit-clip-path 820ms cubic-bezier(0.22, 1, 0.36, 1)',
-                }
-              : undefined
-          }
-        >
-          {/* 2. Hero (+ Mandala góc vàng 137.5° + Bướm) */}
-          <Hero
-            started={introOpened}
-            quality={quality}
-            reducedMotion={reducedMotion}
-            lightboxOpen={lightboxOpen}
-            inViewRef={registerSection('hero')}
-            isActive={activeSection === 'hero'}
-          />
+      {/* Toàn bộ 13 section nội dung không bọc LayoutGroup nặng để cuộn điện thoại mượt 60fps */}
+      <main
+        className={`relative ${
+          revealState.active && !introOpened ? 'z-[75] bg-[#fff8f9]' : 'z-10'
+        }`}
+        style={
+          revealState.active && !introOpened && !reducedMotion
+            ? {
+                clipPath: revealState.expanded
+                  ? `circle(150% at ${revealState.x}% ${revealState.y}%)`
+                  : `circle(0% at ${revealState.x}% ${revealState.y}%)`,
+                WebkitClipPath: revealState.expanded
+                  ? `circle(150% at ${revealState.x}% ${revealState.y}%)`
+                  : `circle(0% at ${revealState.x}% ${revealState.y}%)`,
+                transition:
+                  'clip-path 820ms cubic-bezier(0.22, 1, 0.36, 1), -webkit-clip-path 820ms cubic-bezier(0.22, 1, 0.36, 1)',
+              }
+            : undefined
+        }
+      >
+        {/* 2. Hero */}
+        <Hero
+          started={introOpened}
+          quality={quality}
+          isTouch={isTouch}
+          reducedMotion={reducedMotion}
+          lightboxOpen={lightboxOpen}
+          inViewRef={registerSection('hero')}
+          isActive={activeSection === 'hero'}
+        />
 
-          {/* 3. LoveCounter */}
-          <LoveCounter
-            quality={quality}
-            reducedMotion={reducedMotion}
-            introOpened={introOpened}
-            inViewRef={registerSection('counter')}
-          />
-
-          {/* 4. OrbitGarden: "Quanh em là cả một vườn hoa" (MỚI) */}
-          <OrbitGarden
-            quality={quality}
-            reducedMotion={reducedMotion}
-            lightboxOpen={lightboxOpen}
-            onSelectPhoto={openMediaItem}
-            inViewRef={registerSection('orbit')}
-          />
-
-          {/* 5. Timeline */}
-          <Timeline
-            quality={quality}
-            reducedMotion={reducedMotion}
-            inViewRef={registerSection('timeline')}
-          />
-
-          {/* 6. Marquee */}
-          <Marquee reducedMotion={reducedMotion} />
-
-          {/* 7. Gallery Polaroid */}
-          <Gallery
-            onSelectPhoto={openMediaItem}
-            quality={quality}
-            reducedMotion={reducedMotion}
-            inViewRef={registerSection('gallery')}
-          />
-
-          {/* 8. HeartMosaic [TÙY CHỌN - medium trở lên] */}
-          <HeartMosaic
-            quality={quality}
-            reducedMotion={reducedMotion}
-            onSelectPhoto={openMediaItem}
-          />
-
-          {/* 9. MonthlyGarden: "Vườn hoa 12 tháng" (MỚI) */}
-          <MonthlyGarden
-            quality={quality}
-            isEvening={isEvening}
-            reducedMotion={reducedMotion}
-            lightboxOpen={lightboxOpen}
-            onSelectPhoto={openMediaItem}
-            inViewRef={registerSection('monthly')}
-          />
-
-          {/* 10. VideoMoments */}
-          <VideoMoments
-            onSelectVideo={openMediaItem}
-            quality={quality}
-            saveData={saveData}
-            reducedMotion={reducedMotion}
-            lightboxOpen={lightboxOpen}
-            inViewRef={registerSection('videos')}
-          />
-
-          {/* 11. Birthdays (+ vòng hoa FlowerWreath nở khi lật thẻ) */}
-          <Birthdays
-            quality={quality}
-            reducedMotion={reducedMotion}
-            inViewRef={registerSection('birthdays')}
-          />
-
-          {/* 12. Letter (+ FlowerWreath quanh dấu sáp + Bướm) */}
-          <Letter
-            quality={quality}
-            reducedMotion={reducedMotion}
-            lightboxOpen={lightboxOpen}
-            inViewRef={registerSection('letter')}
-          />
-
-          {/* 13. DandelionWish: "Điều ước bồ công anh" (MỚI) [TÙY CHỌN - medium trở lên] */}
-          <DandelionWish
-            quality={quality}
-            reducedMotion={reducedMotion}
-            lightboxOpen={lightboxOpen}
-            inViewRef={registerSection('dandelion')}
-          />
-
-          {/* 14. Finale / StarrySky (+ FlowerWreath quanh nút ôm) */}
-          <Finale
-            quality={quality}
-            isTouch={isTouch}
-            reducedMotion={reducedMotion}
-            inViewRef={registerSection('finale')}
-          />
-        </main>
-
-        {/* Trình xem chung cho toàn bộ ảnh và video */}
-        <MediaLightbox
-          items={ALL_MEDIA}
-          selectedIndex={selectedMediaIndex}
-          onClose={() => setSelectedMediaIndex(null)}
-          onVideoSoundActive={music.setDucked}
+        {/* 3. LoveCounter */}
+        <LoveCounter
           quality={quality}
           reducedMotion={reducedMotion}
+          introOpened={introOpened}
+          inViewRef={registerSection('counter')}
         />
-      </LayoutGroup>
+
+        {/* 4. OrbitGarden */}
+        <OrbitGarden
+          quality={quality}
+          reducedMotion={reducedMotion}
+          lightboxOpen={lightboxOpen}
+          onSelectPhoto={openMediaItem}
+          inViewRef={registerSection('orbit')}
+        />
+
+        {/* 5. Timeline */}
+        <Timeline
+          quality={quality}
+          reducedMotion={reducedMotion}
+          inViewRef={registerSection('timeline')}
+        />
+
+        {/* 6. Marquee */}
+        <Marquee reducedMotion={reducedMotion} />
+
+        {/* 7. Gallery Polaroid */}
+        <Gallery
+          onSelectPhoto={openMediaItem}
+          quality={quality}
+          isTouch={isTouch}
+          reducedMotion={reducedMotion}
+          inViewRef={registerSection('gallery')}
+        />
+
+        {/* 8. Trái tim ghép từ những bức ảnh (luôn hiển thị nổi bật trên mọi thiết bị) */}
+        <HeartMosaic
+          quality={quality}
+          reducedMotion={reducedMotion}
+          onSelectPhoto={openMediaItem}
+        />
+
+        {/* 9. MonthlyGarden: Vườn hoa 12 tháng */}
+        <MonthlyGarden
+          quality={quality}
+          isTouch={isTouch}
+          isEvening={isEvening}
+          reducedMotion={reducedMotion}
+          lightboxOpen={lightboxOpen}
+          onSelectPhoto={openMediaItem}
+          inViewRef={registerSection('monthly')}
+        />
+
+        {/* 10. VideoMoments */}
+        <VideoMoments
+          onSelectVideo={openMediaItem}
+          quality={quality}
+          isTouch={isTouch}
+          saveData={saveData}
+          reducedMotion={reducedMotion}
+          lightboxOpen={lightboxOpen}
+          inViewRef={registerSection('videos')}
+        />
+
+        {/* 11. Birthdays */}
+        <Birthdays
+          quality={quality}
+          reducedMotion={reducedMotion}
+          inViewRef={registerSection('birthdays')}
+        />
+
+        {/* 12. Letter */}
+        <Letter
+          quality={quality}
+          reducedMotion={reducedMotion}
+          lightboxOpen={lightboxOpen}
+          inViewRef={registerSection('letter')}
+        />
+
+        {/* 13. DandelionWish */}
+        <DandelionWish
+          quality={quality}
+          reducedMotion={reducedMotion}
+          lightboxOpen={lightboxOpen}
+          inViewRef={registerSection('dandelion')}
+        />
+
+        {/* 14. Finale / StarrySky */}
+        <Finale
+          quality={quality}
+          isTouch={isTouch}
+          reducedMotion={reducedMotion}
+          inViewRef={registerSection('finale')}
+        />
+      </main>
+
+      {/* Trình xem chung cho toàn bộ ảnh và video */}
+      <MediaLightbox
+        items={ALL_MEDIA}
+        selectedIndex={selectedMediaIndex}
+        onClose={() => setSelectedMediaIndex(null)}
+        onVideoSoundActive={music.setDucked}
+        quality={quality}
+        reducedMotion={reducedMotion}
+      />
     </div>
   );
 }

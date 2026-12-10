@@ -14,6 +14,7 @@ import PolaroidCard from './PolaroidCard';
 export default function Gallery({
   onSelectPhoto,
   quality = 'high',
+  isTouch = false,
   reducedMotion = false,
   inViewRef,
 }) {
@@ -21,7 +22,8 @@ export default function Gallery({
   const gridRef = useRef(null);
 
   useEffect(() => {
-    if (quality === 'low' || reducedMotion || !isInView) return;
+    // Tắt biến dạng skewY toàn bộ lưới ảnh lớn trên điện thoại để cuộn cảm ứng siêu mượt
+    if (isTouch || quality === 'low' || reducedMotion || !isInView) return;
 
     let rafId = 0;
     let currentSkew = 0;
@@ -85,10 +87,9 @@ export default function Gallery({
         <div
           ref={gridRef}
           className="mt-12 grid grid-cols-2 gap-4 sm:gap-7 md:grid-cols-3"
-          style={{ willChange: quality === 'low' ? undefined : 'transform' }}
+          style={{ willChange: isTouch || quality === 'low' ? undefined : 'transform' }}
         >
           {PHOTOS.map((photo, idx) => {
-            // Cứ khoảng 5 ảnh có 1 ảnh lớn chiếm 2 cột
             const featured = idx % 5 === 0;
             return (
               <PolaroidCard
@@ -97,6 +98,7 @@ export default function Gallery({
                 featured={featured}
                 onOpen={onSelectPhoto}
                 quality={quality}
+                isTouch={isTouch}
                 reducedMotion={reducedMotion}
               />
             );

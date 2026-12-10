@@ -5,7 +5,11 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Bus vận tốc cuộn toàn cục để các hiệu ứng đọc trực tiếp trong rAF mà không gây re-render React
+// Ngăn thanh địa chỉ iPhone Safari co giãn gây tính toán lại toàn bộ layout khi đang cuộn
+ScrollTrigger.config({
+  ignoreMobileResize: true,
+});
+
 const scrollStore = {
   velocity: 0,
   direction: 1,
@@ -25,41 +29,66 @@ export function subscribeScroll(fn) {
 }
 
 /**
- * Khởi tạo Lenis smooth scroll, đồng bộ với GSAP ticker & ScrollTrigger.
- * Tắt tự động khi prefers-reduced-motion hoặc khi khóa cuộn (Intro chưa mở / Lightbox đang mở).
+ * Quản lý cuộn mượt:
+ * - Trên Desktop: bật Lenis đồng bộ với GSAP ticker.
+ * - Trên Điện thoại cảm ứng (isTouch): dùng cuộn phần cứng gốc 60/120Hz của iOS/Android
+ *   kết hợp bộ đo vận tốc gộp theo rAF để loại bỏ hoàn toàn hiện tượng khựng/trễ cuộn.
  */
-export function useLenis({ enabled = true, locked = false, reducedMotion = false }) {
+export function useLenis({
+  enabled = true,
+  isTouch = false,
+  locked = false,
+  reducedMotion = false,
+}) {
   const lenisRef = useRef(null);
 
   useEffect(() => {
-    // Fallback cuộn gốc của trình duyệt khi tắt Lenis / reducedMotion
-    if (!enabled || reducedMotion) {
-      const onNativeScroll = () => {
+    if (!enabled || isTouch || reducedMotion) {
+      let ticking = false;
+      let decayTimer = 0;
+
+      const updateNative = () => {
+        ticking = false;
         const y = window.scrollY || window.pageYOffset || 0;
         const max = Math.max(
           1,
           document.documentElement.scrollHeight - window.innerHeight
         );
         const dy = y - scrollStore.scroll;
-        scrollStore.velocity = dy * 0.4;
+        scrollStore.velocity = Math.max(-18, Math.min(18, dy * 0.25));
         if (Math.abs(dy) > 0.5) {
           scrollStore.direction = dy > 0 ? 1 : -1;
         }
         scrollStore.scroll = y;
         scrollStore.progress = Math.min(1, Math.max(0, y / max));
         scrollStore.listeners.forEach((fn) => fn(scrollStore));
+
+        clearTimeout(decayTimer);
+        decayTimer = window.setTimeout(() => {
+          scrollStore.velocity = 0;
+          scrollStore.listeners.forEach((fn) => fn(scrollStore));
+        }, 120);
+      };
+
+      const onNativeScroll = () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(updateNative);
+        }
       };
 
       window.addEventListener('scroll', onNativeScroll, { passive: true });
-      return () => window.removeEventListener('scroll', onNativeScroll);
+      return () => {
+        clearTimeout(decayTimer);
+        window.removeEventListener('scroll', onNativeScroll);
+      };
     }
 
     const lenis = new Lenis({
-      duration: 1.15,
+      duration: 1.12,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      syncTouch: false, // Giữ cuộn cảm ứng gốc mượt tự nhiên trên iPhone Safari
-      touchMultiplier: 1.0,
+      syncTouch: false,
     });
 
     lenisRef.current = lenis;
@@ -74,12 +103,11 @@ export function useLenis({ enabled = true, locked = false, reducedMotion = false
       scrollStore.listeners.forEach((fn) => fn(scrollStore));
     });
 
-    // Đồng bộ vòng lặp Lenis với GSAP ticker
     const updateTicker = (time) => {
       lenis.raf(time * 1000);
     };
     gsap.ticker.add(updateTicker);
-    gsap.ticker.lagSmoothing(0);
+    gsap.ticker.lagSmoothing(500, 33);
 
     return () => {
       gsap.ticker.remove(updateTicker);
@@ -87,9 +115,8 @@ export function useLenis({ enabled = true, locked = false, reducedMotion = false
       lenisRef.current = null;
       scrollStore.lenis = null;
     };
-  }, [enabled, reducedMotion]);
+  }, [enabled, isTouch, reducedMotion]);
 
-  // Khóa / mở khóa cuộn nền khi Intro hoặc MediaLightbox mở
   useEffect(() => {
     const lenis = lenisRef.current;
     if (locked) {
@@ -100,7 +127,6 @@ export function useLenis({ enabled = true, locked = false, reducedMotion = false
       lenis?.start();
       document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
-      // Làm mới vị trí ScrollTrigger sau khi mở khóa
       requestAnimationFrame(() => {
         ScrollTrigger.refresh();
       });

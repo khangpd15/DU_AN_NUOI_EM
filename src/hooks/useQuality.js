@@ -10,6 +10,15 @@ function getForcedTier() {
   return TIERS.includes(q) ? q : null;
 }
 
+function isMobileTouchDevice() {
+  if (typeof window === 'undefined') return false;
+  return (
+    'ontouchstart' in window ||
+    navigator.maxTouchPoints > 0 ||
+    window.matchMedia?.('(pointer: coarse)').matches
+  );
+}
+
 function getInitialTier(reducedMotion) {
   const forced = getForcedTier();
   if (forced) return forced;
@@ -19,20 +28,23 @@ function getInitialTier(reducedMotion) {
   const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
   if (conn?.saveData) return 'low';
 
-  const mem = navigator.deviceMemory; // Safari không có -> undefined
+  const mem = navigator.deviceMemory;
   const cores = navigator.hardwareConcurrency;
 
   if ((mem && mem <= 2) || (cores && cores <= 2)) return 'low';
-  if ((mem && mem <= 4) || (cores && cores <= 4)) return 'medium';
 
+  // Điện thoại cảm ứng mặc định dùng tầng "medium" đã được tinh chỉnh riêng:
+  // hiển thị ĐẦY ĐỦ mọi khu vườn, trái tim ảnh, mandala, bồ công anh nhưng tắt WebGL/grain nặng để mượt 60fps.
+  if (isMobileTouchDevice()) return 'medium';
+
+  if ((mem && mem <= 4) || (cores && cores <= 4)) return 'medium';
   return 'high';
 }
 
 /**
- * Hệ thống tầng chất lượng tự động:
- * - Khởi tạo từ URL (?q=low|medium|high), prefers-reduced-motion, saveData, RAM/CPU.
- * - Đo FPS 1.5s ngay sau khi mở Intro để chốt bậc phù hợp.
- * - Giám sát liên tục: nếu FPS trung bình < 45 trong 2 giây liên tục thì tự hạ 1 bậc êm ái.
+ * Hệ thống tầng chất lượng thông minh:
+ * - Chờ qua giai đoạn chuyển cảnh mở Intro (2.2 giây) rồi mới đo FPS thực tế để tránh hạ cấp nhầm.
+ * - Chỉ tự hạ bậc khi FPS thực sự thấp (< 34 FPS) trong 3 giây liên tiếp.
  */
 export function useQuality(introOpened = false) {
   const reducedMotion = useReducedMotion();
@@ -47,19 +59,12 @@ export function useQuality(introOpened = false) {
   }, [reducedMotion]);
 
   useEffect(() => {
-    // Nếu người dùng ép tầng qua ?q=... hoặc chưa mở Intro thì chưa cần đo FPS cuộn thực tế
     if (forcedRef.current || !introOpened || reducedMotion) return;
 
     let rafId = 0;
+    let startTimer = 0;
     let paused = document.hidden;
-
-    // Giai đoạn 1: Đo nhanh 1.5 giây đầu ngay sau khi mở Intro
-    let initialStart = performance.now();
-    let initialFrames = 0;
-    let initialChecked = false;
-
-    // Giai đoạn 2: Cửa sổ 1 giây, nếu 2 cửa sổ liên tiếp (2s) có FPS < 45 -> hạ 1 bậc
-    let windowStart = performance.now();
+    let windowStart = 0;
     let windowFrames = 0;
     let lowFpsStreak = 0;
 
@@ -73,10 +78,7 @@ export function useQuality(introOpened = false) {
 
     const onVisChange = () => {
       paused = document.hidden;
-      const now = performance.now();
-      initialStart = now;
-      initialFrames = 0;
-      windowStart = now;
+      windowStart = performance.now();
       windowFrames = 0;
       lowFpsStreak = 0;
     };
@@ -85,44 +87,35 @@ export function useQuality(introOpened = false) {
 
     const tick = (now) => {
       if (!paused) {
-        if (!initialChecked) {
-          initialFrames += 1;
-          const elapsed = now - initialStart;
-          if (elapsed >= 1500) {
-            const fps = (initialFrames * 1000) / elapsed;
-            initialChecked = true;
-            if (fps < 34) {
-              setQuality('low');
-            } else if (fps < 48) {
+        windowFrames += 1;
+        const elapsed = now - windowStart;
+        if (elapsed >= 1000) {
+          const fps = (windowFrames * 1000) / elapsed;
+          if (fps < 34) {
+            lowFpsStreak += 1;
+            if (lowFpsStreak >= 3) {
               stepDown();
-            }
-            windowStart = now;
-            windowFrames = 0;
-          }
-        } else {
-          windowFrames += 1;
-          const wElapsed = now - windowStart;
-          if (wElapsed >= 1000) {
-            const fps = (windowFrames * 1000) / wElapsed;
-            if (fps < 45) {
-              lowFpsStreak += 1;
-              if (lowFpsStreak >= 2) {
-                stepDown();
-                lowFpsStreak = 0;
-              }
-            } else {
               lowFpsStreak = 0;
             }
-            windowStart = now;
-            windowFrames = 0;
+          } else {
+            lowFpsStreak = 0;
           }
+          windowStart = now;
+          windowFrames = 0;
         }
       }
       rafId = requestAnimationFrame(tick);
     };
 
-    rafId = requestAnimationFrame(tick);
+    // Đợi hiệu ứng mở thiệp Intro hoàn tất ổn định (2.2s) rồi mới bắt đầu giám sát FPS
+    startTimer = window.setTimeout(() => {
+      windowStart = performance.now();
+      windowFrames = 0;
+      rafId = requestAnimationFrame(tick);
+    }, 2200);
+
     return () => {
+      clearTimeout(startTimer);
       cancelAnimationFrame(rafId);
       document.removeEventListener('visibilitychange', onVisChange);
     };

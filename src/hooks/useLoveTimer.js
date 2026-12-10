@@ -76,3 +76,24 @@ export function useLoveTimer() {
 
   return timer;
 }
+
+/**
+ * Hook siêu nhẹ cho MonthlyGarden: KHÔNG gây re-render mỗi giây,
+ * chỉ đổi state đúng 1 lần duy nhất khi đồng hồ chạm mốc 11/12/2026 00:00 (+07:00).
+ */
+export function useAnniversaryReached() {
+  const [reached, setReached] = useState(() => Date.now() >= ANNIVERSARY_MS);
+
+  useEffect(() => {
+    if (reached) return;
+    const id = setInterval(() => {
+      if (Date.now() >= ANNIVERSARY_MS) {
+        setReached(true);
+        clearInterval(id);
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [reached]);
+
+  return reached;
+}

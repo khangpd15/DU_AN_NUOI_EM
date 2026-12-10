@@ -1,20 +1,49 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 
-// Ảnh noise SVG siêu nhỏ lặp lại, opacity ~4%, chỉ bật ở tầng chất lượng high
-const NOISE_DATA_URI =
-  "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E\")";
+// Tạo ảnh PNG noise tĩnh 64x64 đúng 1 lần (tránh hoàn toàn bộ lọc SVG <feTurbulence> gây lag nặng trên Safari)
+let cachedNoiseUrl = null;
+function getStaticNoiseDataUrl() {
+  if (cachedNoiseUrl) return cachedNoiseUrl;
+  if (typeof document === 'undefined') return '';
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    const imgData = ctx.createImageData(64, 64);
+    const data = imgData.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const v = Math.floor(Math.random() * 255);
+      data[i] = v;
+      data[i + 1] = v;
+      data[i + 2] = v;
+      data[i + 3] = 255;
+    }
+    ctx.putImageData(imgData, 0, 0);
+    cachedNoiseUrl = `url(${canvas.toDataURL('image/png')})`;
+    return cachedNoiseUrl;
+  } catch {
+    return '';
+  }
+}
 
-export default function GrainOverlay({ quality = 'high' }) {
-  if (quality !== 'high') return null;
+export default function GrainOverlay({ quality = 'high', isTouch = false }) {
+  // Chỉ bật trên Desktop tầng high để tiết kiệm 1 lớp composite toàn màn hình trên điện thoại
+  const bgImage = useMemo(() => {
+    if (quality !== 'high' || isTouch) return '';
+    return getStaticNoiseDataUrl();
+  }, [quality, isTouch]);
+
+  if (quality !== 'high' || isTouch || !bgImage) return null;
 
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-40 opacity-[0.038]"
+      className="pointer-events-none fixed inset-0 z-40 opacity-[0.032]"
       style={{
-        backgroundImage: NOISE_DATA_URI,
+        backgroundImage: bgImage,
         backgroundRepeat: 'repeat',
-        backgroundSize: '160px 160px',
+        backgroundSize: '96px 96px',
       }}
     />
   );
